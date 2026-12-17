@@ -1,6 +1,10 @@
 on: pull_request
 
 name: Inspections
+
+permissions:
+  contents: read
+
 jobs:
   runPHPCSInspection:
     name: Run PHPCS inspection
@@ -8,12 +12,16 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        ref: ${{ github.event.pull_request.head.sha }}
-    - name: Run PHPCS inspection
-      uses: rtCamp/action-phpcs-code-review@v3.1.1
-      env:
-        GH_BOT_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
-        SKIP_FOLDERS: "tests,.github,vendor,woocommerce,tribe-events"
-        PHPCS_SNIFFS_EXCLUDE: "WordPress.Files.FileName"
-      with:
-        args: "WordPress,WordPress-Core,WordPress-Docs"
+        fetch-depth: 0
+    - name: Run PHPCS on changed PHP files
+      run: |
+        git fetch --no-tags origin "${{ github.base_ref }}"
+        mapfile -t FILES < <(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD" -- '*.php' | grep -vE '^(vendor|node_modules|tests|woocommerce|tribe-events|build|wp-content|\.github)/' || true)
+        if [ ${#FILES[@]} -eq 0 ]; then
+          echo "No PHP files changed."
+          exit 0
+        fi
+        composer install --no-interaction --no-progress
+        printf 'Checking:\n'
+        printf '%s\n' "${FILES[@]}"
+        ./vendor/bin/phpcs --standard=.phpcs.xml "${FILES[@]}"
