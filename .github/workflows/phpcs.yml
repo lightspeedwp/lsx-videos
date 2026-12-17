@@ -1,6 +1,11 @@
 on: pull_request
 
 name: Inspections
+
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   runPHPCSInspection:
     name: Run PHPCS inspection
@@ -10,9 +15,10 @@ jobs:
       with:
         ref: ${{ github.event.pull_request.head.sha }}
     - name: Run PHPCS inspection
-      uses: rtCamp/action-phpcs-code-review@v3.1.1
+      # Pinned to the v3.1.1 release commit of rtCamp/action-phpcs-code-review.
+      uses: rtCamp/action-phpcs-code-review@fa47f3f2edd41a479d7f02688caf6fbdaba29175 # v3.1.1
       env:
-        GH_BOT_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
+        GH_BOT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         SKIP_FOLDERS: "tests,.github,vendor,woocommerce,tribe-events"
         PHPCS_SNIFFS_EXCLUDE: "WordPress.Files.FileName"
       with:
